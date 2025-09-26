@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Dual Mode Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            max-width: 500px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .calculator-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        .calculator-container.scientific-active {
+            max-width: 650px;
+        }
+
+        .mode-toggle {
+            display: flex;
+            margin-bottom: 20px;
+            background: #f0f0f0;
+            border-radius: 25px;
+            padding: 4px;
+            position: relative;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            background: transparent;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            z-index: 2;
+            position: relative;
+        }
+
+        .mode-btn.active {
+            color: white;
+        }
+
+        .mode-slider {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: calc(50% - 4px);
+            height: calc(100% - 8px);
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 20px;
+            transition: transform 0.3s ease;
+            z-index: 1;
+        }
+
+        .mode-slider.scientific {
+            transform: translateX(100%);
+        }
+
+        .display {
+            background: #1a1a1a;
+            color: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 15px;
+            text-align: right;
+            font-size: 2em;
+            font-weight: 300;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            font-family: 'Courier New', monospace;
+        }
+
+        .buttons-grid {
+            display: grid;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .simple-mode {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .scientific-mode {
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(7, auto);
+        }
+
+        .btn {
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 15px 8px;
+            background: #f8f9fa;
+            color: #333;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 50px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-operator {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+        }
+
+        .btn-equals {
+            background: linear-gradient(135deg, #51cf66, #37b24d);
+            color: white;
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #ffd43b, #fab005);
+            color: white;
+        }
+
+        .btn-scientific {
+            background: linear-gradient(135deg, #339af0, #1c7ed6);
+            color: white;
+            font-size: 0.8em;
+        }
+
+        .btn-constant {
+            background: linear-gradient(135deg, #9775fa, #7c3aed);
+            color: white;
+        }
+
+        .btn-zero {
+            grid-column: span 2;
+        }
+
+        .btn-equals-sci {
+            grid-row: span 2;
+        }
+
+        .error {
+            color: #ff6b6b;
+        }
+
+        /* Simple mode specific button sizing */
+        .simple-mode .btn {
+            font-size: 1.2em;
+            padding: 18px;
+        }
+
+        /* Scientific mode specific styling */
+        .scientific-mode .btn {
+            font-size: 0.85em;
+            padding: 12px 6px;
+            min-height: 45px;
+        }
+
+        @media (max-width: 768px) {
+            .calculator-container {
+                padding: 15px;
+                max-width: 100%;
+            }
+
+            .calculator-container.scientific-active {
+                max-width: 100%;
+            }
+
+            .scientific-mode {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 8px;
+            }
+
+            .scientific-mode .btn {
+                font-size: 0.75em;
+                padding: 10px 4px;
+                min-height: 40px;
+            }
+
+            .display {
+                font-size: 1.5em;
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .scientific-mode {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .scientific-mode .btn {
+                font-size: 0.7em;
+                padding: 8px 4px;
+                min-height: 38px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container" id="calculatorContainer">
+        <div class="mode-toggle">
+            <button class="mode-btn active" data-mode="simple">Simple</button>
+            <button class="mode-btn" data-mode="scientific">Scientific</button>
+            <div class="mode-slider"></div>
+        </div>
+
+        <div class="display" id="display">0</div>
+
+        <div class="buttons-grid simple-mode" id="buttonsGrid">
+            <!-- Simple Mode Buttons -->
+        </div>
+    </div>
+
+    <script>
+        let display = document.getElementById('display');
+        let currentInput = '0';
+        let operator = null;
+        let previousInput = null;
+        let waitingForNewInput = false;
+        let currentMode = 'simple';
+        let memory = 0;
+        let angleMode = 'deg'; // 'deg' or 'rad'
+
+        // Mode switching
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+        });
+
+        function switchMode(mode) {
+            currentMode = mode;
+            const slider = document.querySelector('.mode-slider');
+            const buttonsGrid = document.getElementById('buttonsGrid');
+            const container = document.getElementById('calculatorContainer');
+            
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            if (mode === 'scientific') {
+                slider.classList.add('scientific');
+                buttonsGrid.className = 'buttons-grid scientific-mode';
+                container.classList.add('scientific-active');
+                generateScientificButtons();
+            } else {
+                slider.classList.remove('scientific');
+                buttonsGrid.className = 'buttons-grid simple-mode';
+                container.classList.remove('scientific-active');
+                generateSimpleButtons();
+            }
+        }
+
+        function generateSimpleButtons() {
+            document.getElementById('buttonsGrid').innerHTML = `
+                <button class="btn btn-clear" onclick="clearAll()">C</button>
+                <button class="btn btn-clear" onclick="clearEntry()">CE</button>
+                <button class="btn btn-operator" onclick="inputOperator('/')">&divide;</button>
+                <button class="btn btn-operator" onclick="inputOperator('*')">&times;</button>
+
+                <button class="btn" onclick="inputNumber('7')">7</button>
+                <button class="btn" onclick="inputNumber('8')">8</button>
+                <button class="btn" onclick="inputNumber('9')">9</button>
+                <button class="btn btn-operator" onclick="inputOperator('-')">-</button>
+
+                <button class="btn" onclick="inputNumber('4')">4</button>
+                <button class="btn" onclick="inputNumber('5')">5</button>
+                <button class="btn" onclick="inputNumber('6')">6</button>
+                <button class="btn btn-operator" onclick="inputOperator('+')">+</button>
+
+                <button class="btn" onclick="inputNumber('1')">1</button>
+                <button class="btn" onclick="inputNumber('2')">2</button>
+                <button class="btn" onclick="inputNumber('3')">3</button>
+                <button class="btn btn-equals" onclick="calculate()" style="grid-row: span 2">=</button>
+
+                <button class="btn btn-zero" onclick="inputNumber('0')">0</button>
+                <button class="btn" onclick="inputNumber('.')">.</button>
+            `;
+        }
+
+        function generateScientificButtons() {
+            document.getElementById('buttonsGrid').innerHTML = `
+                <button class="btn btn-scientific" onclick="toggleAngleMode()" id="angleBtn">DEG</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('sin')">sin</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('cos')">cos</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('tan')">tan</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('log')">log</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('ln')">ln</button>
+
+                <button class="btn btn-scientific" onclick="memoryFunction('mc')">MC</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('asin')">sin⁻¹</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('acos')">cos⁻¹</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('atan')">tan⁻¹</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('exp')">eˣ</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('tenPow')">10ˣ</button>
+
+                <button class="btn btn-scientific" onclick="memoryFunction('mr')">MR</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('sinh')">sinh</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('cosh')">cosh</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('tanh')">tanh</button>
+                <button class="btn btn-scientific" onclick="inputOperator('^')">xʸ</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('sqrt')">√x</button>
+
+                <button class="btn btn-scientific" onclick="memoryFunction('ms')">MS</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('cbrt')">∛x</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('square')">x²</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('cube')">x³</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('reciprocal')">1/x</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('factorial')">x!</button>
+
+                <button class="btn btn-scientific" onclick="memoryFunction('mplus')">M+</button>
+                <button class="btn btn-constant" onclick="inputConstant('pi')">π</button>
+                <button class="btn btn-constant" onclick="inputConstant('e')">e</button>
+                <button class="btn btn-scientific" onclick="inputNumber('(')">(</button>
+                <button class="btn btn-scientific" onclick="inputNumber(')')">)</button>
+                <button class="btn btn-scientific" onclick="scientificFunction('abs')">|x|</button>
+
+                <button class="btn btn-clear" onclick="clearAll()">C</button>
+                <button class="btn btn-clear" onclick="clearEntry()">CE</button>
+                <button class="btn btn-operator" onclick="inputOperator('/')">&divide;</button>
+                <button class="btn btn-operator" onclick="inputOperator('*')">&times;</button>
+                <button class="btn btn-operator" onclick="inputOperator('-')">-</button>
+                <button class="btn btn-operator" onclick="inputOperator('+')">+</button>
+
+                <button class="btn" onclick="inputNumber('7')">7</button>
+                <button class="btn" onclick="inputNumber('8')">8</button>
+                <button class="btn" onclick="inputNumber('9')">9</button>
+                <button class="btn" onclick="inputNumber('4')">4</button>
+                <button class="btn" onclick="inputNumber('5')">5</button>
+                <button class="btn" onclick="inputNumber('6')">6</button>
+
+                <button class="btn" onclick="inputNumber('1')">1</button>
+                <button class="btn" onclick="inputNumber('2')">2</button>
+                <button class="btn" onclick="inputNumber('3')">3</button>
+                <button class="btn" onclick="inputNumber('0')">0</button>
+                <button class="btn" onclick="inputNumber('.')">.</button>
+                <button class="btn btn-equals btn-equals-sci" onclick="calculate()" style="grid-row: span 2">=</button>
+            `;
+        }
+
+        function updateDisplay() {
+            if (currentInput.length > 15) {
+                const num = parseFloat(currentInput);
+                if (Math.abs(num) >= 1e15 || (Math.abs(num) < 1e-6 && num !== 0)) {
+                    display.textContent = num.toExponential(8);
+                } else {
+                    display.textContent = parseFloat(currentInput.substring(0, 15));
+                }
+            } else {
+                display.textContent = currentInput;
+            }
+            display.classList.remove('error');
+        }
+
+        function showError(message) {
+            display.textContent = message || 'Error';
+            display.classList.add('error');
+            currentInput = '0';
+            operator = null;
+            previousInput = null;
+            waitingForNewInput = false;
+        }
+
+        function inputNumber(num) {
+            if (waitingForNewInput) {
+                currentInput = num === '.' ? '0.' : num;
+                waitingForNewInput = false;
+            } else {
+                if (currentInput === '0' && num !== '.') {
+                    currentInput = num;
+                } else if (num === '.' && currentInput.includes('.')) {
+                    return; // Don't add multiple decimal points
+                } else {
+                    currentInput += num;
+                }
+            }
+            updateDisplay();
+        }
+
+        function inputConstant(constant) {
+            let value;
+            switch (constant) {
+                case 'pi':
+                    value = Math.PI.toString();
+                    break;
+                case 'e':
+                    value = Math.E.toString();
+                    break;
+            }
+            
+            if (waitingForNewInput || currentInput === '0') {
+                currentInput = value;
+                waitingForNewInput = false;
+            } else {
+                inputOperator('*');
+                currentInput = value;
+                waitingForNewInput = false;
+            }
+            updateDisplay();
+        }
+
+        function inputOperator(op) {
+            if (operator && !waitingForNewInput) {
+                calculate();
+            }
+            
+            previousInput = currentInput;
+            operator = op;
+            waitingForNewInput = true;
+        }
+
+        function calculate() {
+            if (operator && previousInput !== null && !waitingForNewInput) {
+                try {
+                    let result;
+                    const prev = parseFloat(previousInput);
+                    const current = parseFloat(currentInput);
+
+                    switch (operator) {
+                        case '+':
+                            result = prev + current;
+                            break;
+                        case '-':
+                            result = prev - current;
+                            break;
+                        case '*':
+                            result = prev * current;
+                            break;
+                        case '/':
+                            if (current === 0) {
+                                showError('Cannot divide by zero');
+                                return;
+                            }
+                            result = prev / current;
+                            break;
+                        case '^':
+                            result = Math.pow(prev, current);
+                            break;
+                        default:
+                            return;
+                    }
+
+                    if (isNaN(result) || !isFinite(result)) {
+                        showError('Invalid operation');
+                        return;
+                    }
+
+                    currentInput = result.toString();
+                    operator = null;
+                    previousInput = null;
+                    waitingForNewInput = true;
+                    updateDisplay();
+                } catch (error) {
+                    showError('Error');
+                }
+            }
+        }
+
+        function scientificFunction(func) {
+            try {
+                const current = parseFloat(currentInput);
+                let result;
+
+                switch (func) {
+                    case 'sin':
+                        result = angleMode === 'deg' ? Math.sin(current * Math.PI / 180) : Math.sin(current);
+                        break;
+                    case 'cos':
+                        result = angleMode === 'deg' ? Math.cos(current * Math.PI / 180) : Math.cos(current);
+                        break;
+                    case 'tan':
+                        result = angleMode === 'deg' ? Math.tan(current * Math.PI / 180) : Math.tan(current);
+                        break;
+                    case 'asin':
+                        if (current < -1 || current > 1) {
+                            showError('Domain error');
+                            return;
+                        }
+                        result = angleMode === 'deg' ? Math.asin(current) * 180 / Math.PI : Math.asin(current);
+                        break;
+                    case 'acos':
+                        if (current < -1 || current > 1) {
+                            showError('Domain error');
+                            return;
+                        }
+                        result = angleMode === 'deg' ? Math.acos(current) * 180 / Math.PI : Math.acos(current);
+                        break;
+                    case 'atan':
+                        result = angleMode === 'deg' ? Math.atan(current) * 180 / Math.PI : Math.atan(current);
+                        break;
+                    case 'sinh':
+                        result = Math.sinh(current);
+                        break;
+                    case 'cosh':
+                        result = Math.cosh(current);
+                        break;
+                    case 'tanh':
+                        result = Math.tanh(current);
+                        break;
+                    case 'log':
+                        if (current <= 0) {
+                            showError('Invalid input');
+                            return;
+                        }
+                        result = Math.log10(current);
+                        break;
+                    case 'ln':
+                        if (current <= 0) {
+                            showError('Invalid input');
+                            return;
+                        }
+                        result = Math.log(current);
+                        break;
+                    case 'exp':
+                        result = Math.exp(current);
+                        break;
+                    case 'tenPow':
+                        result = Math.pow(10, current);
+                        break;
+                    case 'sqrt':
+                        if (current < 0) {
+                            showError('Invalid input');
+                            return;
+                        }
+                        result = Math.sqrt(current);
+                        break;
+                    case 'cbrt':
+                        result = Math.cbrt(current);
+                        break;
+                    case 'square':
+                        result = current * current;
+                        break;
+                    case 'cube':
+                        result = current * current * current;
+                        break;
+                    case 'reciprocal':
+                        if (current === 0) {
+                            showError('Cannot divide by zero');
+                            return;
+                        }
+                        result = 1 / current;
+                        break;
+                    case 'factorial':
+                        if (current < 0 || !Number.isInteger(current) || current > 170) {
+                            showError('Invalid input');
+                            return;
+                        }
+                        result = factorial(current);
+                        break;
+                    case 'abs':
+                        result = Math.abs(current);
+                        break;
+                    default:
+                        return;
+                }
+
+                if (isNaN(result) || !isFinite(result)) {
+                    showError('Invalid operation');
+                    return;
+                }
+
+                currentInput = result.toString();
+                waitingForNewInput = true;
+                updateDisplay();
+            } catch (error) {
+                showError('Error');
+            }
+        }
+
+        function factorial(n) {
+            if (n === 0 || n === 1) return 1;
+            let result = 1;
+            for (let i = 2; i <= n; i++) {
+                result *= i;
+            }
+            return result;
+        }
+
+        function toggleAngleMode() {
+            angleMode = angleMode === 'deg' ? 'rad' : 'deg';
+            document.getElementById('angleBtn').textContent = angleMode.toUpperCase();
+        }
+
+        function memoryFunction(func) {
+            const current = parseFloat(currentInput);
+            
+            switch (func) {
+                case 'mc':
+                    memory = 0;
+                    break;
+                case 'mr':
+                    currentInput = memory.toString();
+                    waitingForNewInput = true;
+                    updateDisplay();
+                    break;
+                case 'ms':
+                    memory = current;
+                    break;
+                case 'mplus':
+                    memory += current;
+                    break;
+            }
+        }
+
+        function clearAll() {
+            currentInput = '0';
+            operator = null;
+            previousInput = null;
+            waitingForNewInput = false;
+            updateDisplay();
+        }
+
+        function clearEntry() {
+            currentInput = '0';
+            updateDisplay();
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            e.preventDefault();
+            
+            if (e.key >= '0' && e.key <= '9' || e.key === '.') {
+                inputNumber(e.key);
+            } else if (['+', '-', '*', '/'].includes(e.key)) {
+                inputOperator(e.key);
+            } else if (e.key === 'Enter' || e.key === '=') {
+                calculate();
+            } else if (e.key === 'Escape') {
+                clearAll();
+            } else if (e.key === 'Backspace') {
+                if (currentInput.length > 1) {
+                    currentInput = currentInput.slice(0, -1);
+                } else {
+                    currentInput = '0';
+                }
+                updateDisplay();
+            }
+        });
+
+        // Initialize
+        generateSimpleButtons();
+        updateDisplay();
+    </script>
+</body>
+</html>
